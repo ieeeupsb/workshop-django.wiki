@@ -1,6 +1,4 @@
-## Creating our first models
-
-So now that we've created our project and generated our `core` app, we need to create our first models.
+So now that [we've created our project and generated our core app](https://github.com/ieeeupsb/workshop-django/wiki/Getting-started-with-Django), we need to create our first models.
 
 **If you've worked with databases before**, a model can be seen as a table in your database. You would normally define the database schema, with its fields and the respective types.
 
@@ -29,3 +27,19 @@ For the **`Comment`**, this can be defined as:
 - A text that represents the **content** of that `Comment`.
 - A `User` that is **owner** of that `Comment`.
 - A **date** and **time** that `Comment` was posted.
+
+If you've worked with databases before, you're probably seeing the schema already. If you're not, don't worry: everything's going to be crystal clear in a second.
+
+## Defining our models
+
+After organizing everything about the data we are going to hold on our database, we can continue and start writing the code for our models.
+
+As we already know, the models are going to be defined in the file `models.py`, that's inside the `core` app.
+```bash
+not_instagram/
+├── core
+│   ├── models.py        # <--- THIS file
+│   ├── ...
+├── ...
+```
+
