@@ -62,4 +62,4 @@ not_instagram/
     └── wsgi.py
 ```
 
-Now that we've created the app
+Now that we've created our `core` app, our next step will be to define the models for our project.
