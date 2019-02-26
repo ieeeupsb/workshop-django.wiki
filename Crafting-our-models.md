@@ -62,7 +62,7 @@ Using the [available fields in Django](https://docs.djangoproject.com/en/2.1/ref
 from django.db import models
 
 class Publication(models.Model):
-    content = models.ImageField(upload_to='photos')
+    content = models.ImageField(upload_to='photos/')
     # owner
     caption = models.CharField(max_length=100)
     published_at = models.DateTimeField(auto_now_add=True)
@@ -70,7 +70,25 @@ class Publication(models.Model):
 
 Let me explain what happened in here:
 
-- We defined the **`content`** field, as a [`CharField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#charfield) type. This is the default field type for text, and **has one required argument**: `max_length`
+- We defined the **`content`** field, as an [`ImageField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#imagefield). This type of field is able to hold an image as it's value, so that you can display the image in the frontend side of the website. The argument `upload_to` specifies in which directory new images will be stored, after creating an object of this model. If you like knowing what's happening under the hood: in the database, this field only stores the path to an image. This field is the reason why we needed to install the Python module `Pillow`.
+- We defined the **`caption`** field, as a [`CharField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#charfield) type. This is the default field type for text, and **has one required argument**: `max_length`. We have set its value to 100 as it is enough characters for a publication caption.
 If you've worked with databases before, this is the equivalent of the typical `varchar` field, that also requires a `max_length` argument.
-- We defined the **`caption`** field, also a [`CharField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#charfield).
-- We defined the **`published_at`** field. As we wanted to hold both date and time, we can use a single
+- We defined the **`published_at`** field. As we want to hold both date and time, we can use a single [`DateTimeField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#datetimefield), instead of 2 fields consisting of date and time, respectively.
+
+We left the **`owner`** field alone for now, as we don't have a `User` model yet.
+
+Next, in the same way we defined the `Publication` model, let's add in the `Comment` model:
+```python
+from django.db import models
+
+class Publication(models.Model):
+    content = models.ImageField(upload_to='photos')
+    # owner
+    caption = models.CharField(max_length=100)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+class Comment(models.Model):
+    content = models.CharField(max_length=500)
+    # owner
+    published_at = models.DateTimeField(auto_now_add=True)
+```
