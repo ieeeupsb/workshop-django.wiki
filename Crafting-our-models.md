@@ -43,3 +43,30 @@ not_instagram/
 ├── ...
 ```
 
+To create a Django model, it's as simple as defining a Python class, that inherits `django.db.models.Model`.
+Let's start creating our `Publication` model, as a first example:
+```python
+from django.db import models
+
+class Publication(models.Model):
+    pass
+```
+
+Great! Now we just need to define its respective attributes. 
+
+In the case of the Publication, as we've organized above, we are going to define the following fields: `content`, `owner`, `caption`, `date` and `time`.
+
+Using the [available fields in Django](https://docs.djangoproject.com/en/2.1/ref/models/fields/), we're going to define the required fields for this model:
+
+```python
+from django.db import models
+
+class Publication(models.Model):
+    content = models.ImageField(upload_to='photos')
+    # owner
+    caption = models.CharField(max_length=100)
+    published_at = models.DateTimeField(auto_now_add=True)
+```
+
+Let me explain what happened in here:
+First, we defined
