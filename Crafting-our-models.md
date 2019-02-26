@@ -26,7 +26,8 @@ For the **`Publication`**, this can be defined as:
 For the **`Comment`**, this can be defined as:
 - A text that represents the **content** of that `Comment`.
 - A `User` that is **owner** of that `Comment`.
-- A **date** and **time** that `Comment` was posted.
+- A `Publication`, that represents **where** that `Comment` was made.
+- A **date** and **time** that `Comment` was created.
 
 If you've worked with databases before, you're probably seeing the schema already. If you're not, don't worry: everything's going to be crystal clear in a second.
 
@@ -73,16 +74,16 @@ Let me explain what happened in here:
 - We defined the **`content`** field, as an [`ImageField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#imagefield). This type of field is able to hold an image as it's value, so that you can display the image in the frontend side of the website. The argument `upload_to` specifies in which directory new images will be stored, after creating an object of this model. If you like knowing what's happening under the hood: in the database, this field only stores the path to an image. This field is the reason why we needed to install the Python module `Pillow`.
 - We defined the **`caption`** field, as a [`CharField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#charfield) type. This is the default field type for text, and **has one required argument**: `max_length`. We have set its value to 100 as it is enough characters for a publication caption.
 If you've worked with databases before, this is the equivalent of the typical `varchar` field, that also requires a `max_length` argument.
-- We defined the **`published_at`** field. As we want to hold both date and time, we can use a single [`DateTimeField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#datetimefield), instead of 2 fields consisting of date and time, respectively.
+- We defined the **`published_at`** field. As we want to hold both date and time, we can use a single [`DateTimeField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#datetimefield), instead of 2 fields consisting of date and time, respectively. The argument **`auto_now_add`** being set to `True`, means that, by default, this field will be **automatically populated** with the current date and time, at the time of its creation.
 
 We left the **`owner`** field alone for now, as we don't have a `User` model yet.
 
-Next, in the same way we defined the `Publication` model, let's add in the `Comment` model:
+Next, in the same way we defined the `Publication` model, let's create the `Comment` model:
 ```python
 from django.db import models
 
 class Publication(models.Model):
-    content = models.ImageField(upload_to='photos')
+    content = models.ImageField(upload_to='photos/')
     # owner
     caption = models.CharField(max_length=100)
     published_at = models.DateTimeField(auto_now_add=True)
@@ -90,5 +91,12 @@ class Publication(models.Model):
 class Comment(models.Model):
     content = models.CharField(max_length=500)
     # owner
-    published_at = models.DateTimeField(auto_now_add=True)
+    publication = models.ForeignKey(Publication, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
 ```
+As we can see here, we have a new type of field in this model. The **`publication`** field, that will hold information about which `Publication` the `Comment` belongs to, is a field of type [`ForeignKey`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#foreignkey).
+
+Basically, what this is saying, is that the field **`publication`** of the `Comment` model **will be an object of the model `Publication`**. This field also specifies an **`on_delete`** argument, that tells Django what to do whenever this field is deleted.
+As we have set it to `models.CASCADE`, this means that if the `Publication` that is in this field is deleted, the `Comment` that references it is also deleted.
+
+You can learn more about which options there exist for `on_delete` [in the official documentation](https://docs.djangoproject.com/en/2.1/ref/models/fields/#django.db.models.ForeignKey.on_delete).
