@@ -104,7 +104,7 @@ You can learn more about which options there exist for `on_delete` [in the offic
 
 Right now, we're only missing the `User` model. As our requirements for this model are fairly simple, we can use Django's [own implementation of the `User` model](https://docs.djangoproject.com/en/2.1/topics/auth/default/#user-objects). This model specifies everything we decided above (`username`, `email`, `first name`, `last name`, `password` and `date of birth`), except our required `bio` and `profile_picture`.
 
-Before adding the additional fields to Django's `User` model, let's add the `User` to the `Publication` and `Comment`:
+Before adding the additional fields to Django's `User` model, let's add the `User` to the `Publication` and `Comment`, as the **`owner`** field:
 ```python
 from django.db import models
 from django.contrib.auth.models import User
@@ -120,4 +120,65 @@ class Comment(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     publication = models.ForeignKey(Publication, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
+```
+
+Now we are going to add our additional fields to the `User` model, but instead of adding them directly to that model, we are going to create a **proxy model**. A proxy model is just another class that provides a different interface for the same underlying database model. So, we are going to have an aditional model to hold the extras of the `User`, and instead of accessing them directly, say, with `user.bio`, we are going to have `user.profile.bio`.
+
+With this in mind, we define the `Profile` model:
+```python
+from django.db import models
+from django.contrib.auth.models import User
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    bio = models.CharField(max_length=50)
+    picture = models.ImageField(upload_to='profile/')
+
+class Publication(models.Model):
+    content = models.ImageField(upload_to='photos/')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    caption = models.CharField(max_length=100)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+class Comment(models.Model):
+    content = models.CharField(max_length=500)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    publication = models.ForeignKey(Publication, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+```
+
+So now the functionality is well separated! The `User` model will hold the user's main information, and the `Profile` model will hold our extra fields. Each `User` has a **unique** `Profile` **associated** and vice-versa, as the connection between the two models is secured by the use of a [OneToOneField](https://docs.djangoproject.com/en/2.1/ref/models/fields/#onetoonefield).
+
+Although the conditions for uniqueness between users and their profiles is set, we still need to make sure that, whenever a `User` is created, a respective `Profile` for that `User` is created too.
+
+We can do this by **setting up signals**. Signals are the database equivalent of triggers, but directly in Django. We can define functionality to happen before or after a creation of a new model instance, and that is exactly what we are going to do.
+
+After the creation of a `User`, we are going to tell Django to also create a respective `Profile`:
+```python
+from django.db import models
+from django.contrib.auth.models import User
+from django.dispatch import receiver
+from django.db.models.signals import post_save
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    bio = models.CharField(max_length=50, default=None, null=True)
+    picture = models.ImageField(upload_to='profile/', default=None, null=True)
+
+class Publication(models.Model):
+    content = models.ImageField(upload_to='photos/')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    caption = models.CharField(max_length=100)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+class Comment(models.Model):
+    content = models.CharField(max_length=500)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    publication = models.ForeignKey(Publication, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+@receiver(post_save, sender=User)
+def create_user_profile(sender, instance, created, **kwargs):
+    if created:
+        Profile.objects.create(user=instance)
 ```
