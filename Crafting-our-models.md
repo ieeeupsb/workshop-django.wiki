@@ -15,6 +15,7 @@ To do this, we just need to think about the information each model should hold.
 
 For the **`User`**, this can be defined as:
 - Having a **username**, **email**, **first name**, **last name**, **password** and **date of birth**.
+- A `User` should have his/her own **bio**.
 - A `User` should have his/her own **profile picture**.
 
 For the **`Publication`**, this can be defined as:
@@ -98,5 +99,25 @@ As we can see here, we have a new type of field in this model. The **`publicatio
 
 Basically, what this is saying, is that the field **`publication`** of the `Comment` model **will be an object of the model `Publication`**. This field also specifies an **`on_delete`** argument, that tells Django what to do whenever this field is deleted.
 As we have set it to `models.CASCADE`, this means that if the `Publication` that is in this field is deleted, the `Comment` that references it is also deleted.
-
 You can learn more about which options there exist for `on_delete` [in the official documentation](https://docs.djangoproject.com/en/2.1/ref/models/fields/#django.db.models.ForeignKey.on_delete).
+
+
+Right now, we're only missing the `User` model. As our requirements for this model are fairly simple, we can use Django's [own implementation of the `User` model](https://docs.djangoproject.com/en/2.1/topics/auth/default/#user-objects). This model specifies everything we decided above (`username`, `email`, `first name`, `last name`, `password` and `date of birth`), except our required `bio` and `profile_picture`.
+
+Before adding the additional fields to Django's `User` model, let's add the `User` to the `Publication` and `Comment`:
+```python
+from django.db import models
+from django.contrib.auth.models import User
+
+class Publication(models.Model):
+    content = models.ImageField(upload_to='photos/')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    caption = models.CharField(max_length=100)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+class Comment(models.Model):
+    content = models.CharField(max_length=500)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    publication = models.ForeignKey(Publication, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+```
