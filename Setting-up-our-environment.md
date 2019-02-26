@@ -64,6 +64,11 @@ To install Django, you simply need to run:
 pip install -U django     # -U means upgrade, if it exists
 ```
 
+For this project, we're also going to need `Pillow`, a Python module that helps in manipulating image files:
+```bash
+pip install -U Pillow
+```
+
 In case you're wondering how to check installed packages, you can list them with the command:
 ```bash
 pip freeze
