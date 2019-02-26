@@ -101,7 +101,6 @@ Basically, what this is saying, is that the field **`publication`** of the `Comm
 As we have set it to `models.CASCADE`, this means that if the `Publication` that is in this field is deleted, the `Comment` that references it is also deleted.
 You can learn more about which options there exist for `on_delete` [in the official documentation](https://docs.djangoproject.com/en/2.1/ref/models/fields/#django.db.models.ForeignKey.on_delete).
 
-
 Right now, we're only missing the `User` model. As our requirements for this model are fairly simple, we can use Django's [own implementation of the `User` model](https://docs.djangoproject.com/en/2.1/topics/auth/default/#user-objects). This model specifies everything we decided above (`username`, `email`, `first name`, `last name`, `password` and `date of birth`), except our required `bio` and `profile_picture`.
 
 Before adding the additional fields to Django's `User` model, let's add the `User` to the `Publication` and `Comment`, as the **`owner`** field:
@@ -121,6 +120,8 @@ class Comment(models.Model):
     publication = models.ForeignKey(Publication, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 ```
+
+## Adding functionality to the default `User`
 
 Now we are going to add our additional fields to the `User` model, but instead of adding them directly to that model, we are going to create a **proxy model**. A proxy model is just another class that provides a different interface for the same underlying database model. So, we are going to have an aditional model to hold the extras of the `User`, and instead of accessing them directly, say, with `user.bio`, we are going to have `user.profile.bio`.
 
@@ -162,8 +163,8 @@ from django.db.models.signals import post_save
 
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
-    bio = models.CharField(max_length=50, default=None, null=True)
-    picture = models.ImageField(upload_to='profile/', default=None, null=True)
+    bio = models.CharField(max_length=50)
+    picture = models.ImageField(upload_to='profile/')
 
 class Publication(models.Model):
     content = models.ImageField(upload_to='photos/')
@@ -182,3 +183,48 @@ def create_user_profile(sender, instance, created, **kwargs):
     if created:
         Profile.objects.create(user=instance)
 ```
+
+## Final restrictions
+
+Everything seems to be ready on the model side, but we're forgetting some restrictions that weren't so clear at first sight.
+
+Right now, every field from every model is required a value. Everytime a `User` is created, for example, its `Profile` already needs to be given a `bio` and a `picture`, and the same happens for the `Publication`. Are we really required to fill a `caption` in our `Publication` everytime we want to post a new picture?
+We need to add in some simple restrictions, that might make the platform a little more easy to use and less of a pain.
+
+To do so, we need to learn 3 arguments every field has:
+- `null`: if the field is allowed to be null, in the database. **the default is `False`**
+- `blank`: if the field is allowed to be blank, when filling up forms (more on forms later). **the default is `False`**
+- `default`: the default value for that field, if none given.
+
+Knowing this, we can update our models to be a little more forgiving:
+```python3
+from django.db import models
+from django.contrib.auth.models import User
+from django.dispatch import receiver
+from django.db.models.signals import post_save
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    bio = models.CharField(max_length=50, default=None, null=True)
+    picture = models.ImageField(upload_to='profile/', default=None, null=True)
+
+class Publication(models.Model):
+    content = models.ImageField(upload_to='photos/')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    caption = models.CharField(max_length=100, null=True, blank=True)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+class Comment(models.Model):
+    content = models.CharField(max_length=500)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    publication = models.ForeignKey(Publication, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+@receiver(post_save, sender=User)
+def create_user_profile(sender, instance, created, **kwargs):
+    if created:
+        Profile.objects.create(user=instance)
+```
+
+Alright! We have all of our models defined.
+We can now move on to our migrations.
