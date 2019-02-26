@@ -69,4 +69,8 @@ class Publication(models.Model):
 ```
 
 Let me explain what happened in here:
-First, we defined
+
+- We defined the **`content`** field, as a [`CharField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#charfield) type. This is the default field type for text, and **has one required argument**: `max_length`
+If you've worked with databases before, this is the equivalent of the typical `varchar` field, that also requires a `max_length` argument.
+- We defined the **`caption`** field, also a [`CharField`](https://docs.djangoproject.com/en/2.1/ref/models/fields/#charfield).
+- We defined the **`published_at`** field. As we wanted to hold both date and time, we can use a single
